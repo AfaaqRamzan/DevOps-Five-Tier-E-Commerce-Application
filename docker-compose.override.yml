@@ -1,0 +1,26 @@
+services:
+  backend:
+    # 1. Mount your local code inside the container so edits happen live
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    # 2. Run in dev/watch mode instead of production
+    command: npm run dev
+
+  frontend:
+    # 1. Mount local frontend code for hot-reloading
+    build:
+      context: ./frontend
+      dockerfile:
+        Dockerfile.dev
+        # Tell Docker to use the "deps" stage where the "next" CLI is actually installed:
+      # target: deps
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    # 2. Run Next.js dev server
+    command: npm run dev

@@ -1,5 +1,8 @@
 # Production Environment Variables
-.env
+.env*
+
+# Don't ignore the example environment file
+!.env.example
 
 # Files for Agents, Skills, and Progress 
 AGENTS.md
