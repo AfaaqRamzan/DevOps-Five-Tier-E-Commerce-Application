@@ -1,0 +1,21 @@
+services:
+  backend:
+    # 1. Mount your local code inside the container so edits happen live
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - "${BACKEND_PORT:-4001}:3000"
+
+  frontend:
+    # 1. Mount local frontend code for hot-reloading
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+      args:
+        # This hands the real 4001 port to Next.js during build:
+        NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-4001}/api/v1
+    ports:
+      - "${FRONTEND_PORT:-3002}:3000"

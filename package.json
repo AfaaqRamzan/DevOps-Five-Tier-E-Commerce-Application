@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "dev": "docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up",
+    "dev:down": "docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml down",
+    "prod:sim": "docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up --build -d",
+    "prod:down": "docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml down"
+  }
+}

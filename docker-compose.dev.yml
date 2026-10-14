@@ -3,7 +3,10 @@ services:
     # 1. Mount your local code inside the container so edits happen live
     build:
       context: ./backend
-      dockerfile: Dockerfile.dev
+      dockerfile: Dockerfile
+      target: dev
+    ports:
+      - "${BACKEND_PORT:-4000}:3000"
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -14,13 +17,14 @@ services:
     # 1. Mount local frontend code for hot-reloading
     build:
       context: ./frontend
-      dockerfile:
-        Dockerfile.dev
-        # Tell Docker to use the "deps" stage where the "next" CLI is actually installed:
-      # target: deps
+      dockerfile: Dockerfile
+      target: dev
+    ports:
+      - "${FRONTEND_PORT:-3001}:3000"
     volumes:
       - ./frontend:/app
       - /app/node_modules
       - /app/.next
-    # 2. Run Next.js dev server
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-4000}/api/v1
     command: npm run dev

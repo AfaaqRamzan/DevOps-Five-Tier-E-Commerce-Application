@@ -1,43 +1,39 @@
-FROM node:25.5-alpine AS deps
-
+FROM node:25.5-alpine AS base
 WORKDIR /app
 
+# 1. Install dependencies
+FROM base AS deps
 COPY package*.json ./
+RUN npm install
 
-RUN npm ci
-
-FROM node:25.5-alpine AS builder
-
-WORKDIR /app
-
-COPY --from=deps /app/node_modules ./node_modules
-
+# 2. DEV STAGE: Used for live Next.js dev server
+FROM deps AS dev
+ENV NODE_ENV=development
 COPY . .
+CMD ["npm", "run", "dev"]
 
+# 3. BUILD STAGE: Compile Next.js Standalone
+FROM deps AS builder
+COPY . .
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
-
 RUN npm run build
 
-FROM node:25.5-alpine AS runner
-
-WORKDIR /app
-
-RUN apk add --no-cache dumb-init
-
+# 4. PRODUCTION STAGE: Tiny Standalone Next.js Server
+FROM base AS production
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+RUN apk add --no-cache dumb-init
 
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nextjs -u 1001
+RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 USER nextjs
-
 EXPOSE 3000
-
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 

@@ -2,25 +2,20 @@ services:
   postgresql:
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: ${DATABASE_USER}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
-      POSTGRES_DB: ${DATABASE_NAME}
+      POSTGRES_USER: ${DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-secret}
+      POSTGRES_DB: ${DATABASE_NAME:-ecommerce_db}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
-      - ./data/postgresql:/var/lib/postgresql/data
+      - ${DB_DATA_DIR:-./data/postgresql}:/var/lib/postgresql/data
     restart: unless-stopped
 
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    ports:
-      - "${BACKEND_PORT:-4000}:3000"
     environment:
       # Inside Docker, NestJS always runs on 3000:
       PORT: 3000
-      DATABASE_URL: postgresql://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:5432/${DATABASE_NAME}?schema=public
+      DATABASE_URL: postgresql://${DATABASE_USER:-postgres}:${DATABASE_PASSWORD:-secret}@${DATABASE_HOST:-postgresql}:5432/${DATABASE_NAME:-ecommerce_db}?schema=public
       # Automatically allows requests from whatever port the frontend is using:
       ALLOWED_ORIGINS: "http://localhost:${FRONTEND_PORT:-3001},http://localhost:${BACKEND_PORT:-4000},http://localhost:5173"
       JWT_SECRET: ${JWT_SECRET}
@@ -34,15 +29,6 @@ services:
     restart: unless-stopped
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        - NEXT_PUBLIC_API_URL=http://localhost:${BACKEND_PORT:-4000}
-    ports:
-      - "${FRONTEND_PORT:-3001}:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-4000}
     depends_on:
       - backend
     restart: unless-stopped
